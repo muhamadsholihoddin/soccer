@@ -99,13 +99,22 @@ export const ConsoleControls: React.FC<ConsoleControlsProps> = ({
       }
     };
 
+    const resetAllInputs = () => {
+      keysPressedRef.current = {};
+      shotChargeStartRef.current = null;
+      cancelAnimationFrame(shotChargeRafRef.current);
+      setStickPos({ x: 0, y: 0 });
+      onInputChange({ moveX: 0, moveY: 0, sprint: false, chargingShot: false, shotPower: 0 });
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', resetAllInputs);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      cancelAnimationFrame(shotChargeRafRef.current);
-      onInputChange({ moveX: 0, moveY: 0, sprint: false, chargingShot: false, shotPower: 0 });
+      window.removeEventListener('blur', resetAllInputs);
+      resetAllInputs();
     };
   }, [visible, onAction, onInputChange]);
 
@@ -146,7 +155,12 @@ export const ConsoleControls: React.FC<ConsoleControlsProps> = ({
     onInputChange({ moveX: sx / maxR, moveY: sy / maxR });
   };
 
-  const startTouchShot = () => {
+  const startTouchShot = (e: React.PointerEvent<HTMLButtonElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if pointer capture unavailable
+    }
     shotChargeStartRef.current = performance.now();
     const tickCharge = () => {
       if (shotChargeStartRef.current === null) return;

@@ -91,7 +91,8 @@ export default function App() {
   // Sub-configurations
   const [selectedTechnique, setSelectedTechnique] = useState<TechniqueId>('passing');
   const [selectedLevel, setSelectedLevel] = useState<1 | 2 | 3 | 4>(1);
-  const [quizTopic, setQuizTopic] = useState<TechniqueId | 'final'>('passing');
+  const [quizTopic, setQuizTopic] = useState<TechniqueId | 'final' | null>(null);
+  const [webglError, setWebglError] = useState<string | null>(null);
   const [skillDifficulty, setSkillDifficulty] = useState<DifficultyLevel>('EASY');
   const [matchConfig, setMatchConfig] = useState<MatchConfig>({
     format: '5v5',
@@ -212,86 +213,94 @@ export default function App() {
     const container = canvasMountRef.current;
     if (!container) return;
 
-    const world = new FootballWorld(container, {
-      onTelemetry: (t) => setTelemetry(t),
-      onMissionComplete: (res) => {
-        const tech = selectedTechRef.current;
-        const lvl = selectedLevelRef.current;
-        setIsPaused(true);
-        setMissionOutcome({ technique: tech, level: lvl, ...res });
-        updateAndSaveProfile((prev) => {
-          const cur = prev.missions[tech];
-          const nextLevels = Array.from(new Set([...cur.levelsCompleted, lvl])).sort();
-          const updated: PlayerProfile = {
-            ...prev,
-            xp: prev.xp + res.score,
-            totalScore: prev.totalScore + res.score,
-            missions: {
-              ...prev.missions,
-              [tech]: {
-                ...cur,
-                stars: Math.max(cur.stars, res.stars) as 0 | 1 | 2 | 3,
-                bestScore: Math.max(cur.bestScore, res.score),
-                accuracy: Math.max(cur.accuracy, res.accuracy),
-                levelsCompleted: nextLevels,
+    let world: FootballWorld | null = null;
+    try {
+      world = new FootballWorld(container, {
+        onTelemetry: (t) => setTelemetry(t),
+        onMissionComplete: (res) => {
+          const tech = selectedTechRef.current;
+          const lvl = selectedLevelRef.current;
+          setIsPaused(true);
+          setMissionOutcome({ technique: tech, level: lvl, ...res });
+          updateAndSaveProfile((prev) => {
+            const cur = prev.missions[tech];
+            const nextLevels = Array.from(new Set([...cur.levelsCompleted, lvl])).sort();
+            const updated: PlayerProfile = {
+              ...prev,
+              xp: prev.xp + res.score,
+              totalScore: prev.totalScore + res.score,
+              missions: {
+                ...prev.missions,
+                [tech]: {
+                  ...cur,
+                  stars: Math.max(cur.stars, res.stars) as 0 | 1 | 2 | 3,
+                  bestScore: Math.max(cur.bestScore, res.score),
+                  accuracy: Math.max(cur.accuracy, res.accuracy),
+                  levelsCompleted: nextLevels,
+                },
               },
-            },
-          };
-          return appendHistory(updated, {
-            mode: 'TRAINING',
-            title: `${tech.toUpperCase()} Lv.${lvl}`,
-            score: res.score,
-            stars: res.stars,
-            detail: res.detail,
+            };
+            return appendHistory(updated, {
+              mode: 'TRAINING',
+              title: `${tech.toUpperCase()} Lv.${lvl}`,
+              score: res.score,
+              stars: res.stars,
+              detail: res.detail,
+            });
           });
-        });
-      },
-      onMatchEnd: (res) => {
-        setMatchOutcome(res);
-        updateAndSaveProfile((prev) => {
-          const won = res.homeGoals > res.awayGoals;
-          const updated: PlayerProfile = {
-            ...prev,
-            xp: prev.xp + res.score,
-            totalScore: prev.totalScore + res.score,
-            matchesPlayed: prev.matchesPlayed + 1,
-            matchesWon: prev.matchesWon + (won ? 1 : 0),
-          };
-          return appendHistory(updated, {
-            mode: 'MATCH',
-            title: `Skor ${res.homeGoals} - ${res.awayGoals}`,
-            score: res.score,
-            detail: won ? 'Kemenangan gemilang di Stadion Esperino!' : 'Pertandingan selesai.',
+        },
+        onMatchEnd: (res) => {
+          setMatchOutcome(res);
+          updateAndSaveProfile((prev) => {
+            const won = res.homeGoals > res.awayGoals;
+            const updated: PlayerProfile = {
+              ...prev,
+              xp: prev.xp + res.score,
+              totalScore: prev.totalScore + res.score,
+              matchesPlayed: prev.matchesPlayed + 1,
+              matchesWon: prev.matchesWon + (won ? 1 : 0),
+            };
+            return appendHistory(updated, {
+              mode: 'MATCH',
+              title: `Skor ${res.homeGoals} - ${res.awayGoals}`,
+              score: res.score,
+              detail: won ? 'Kemenangan gemilang di Stadion Esperino!' : 'Pertandingan selesai.',
+            });
           });
-        });
-      },
-      onSkillChallengeEnd: (res) => {
-        setSkillOutcome(res);
-        updateAndSaveProfile((prev) => {
-          const updated: PlayerProfile = {
-            ...prev,
-            xp: prev.xp + res.score,
-            totalScore: prev.totalScore + res.score,
-            skillChallengeBestScore: Math.max(prev.skillChallengeBestScore, res.score),
-          };
-          return appendHistory(updated, {
-            mode: 'SKILL CHALLENGE',
-            title: res.success ? 'Tantangan Berantai Lulus' : 'Waktu Habis',
-            score: res.score,
-            detail: `Waktu tempuh ${res.timeUsed.toFixed(1)} detik.`,
+        },
+        onSkillChallengeEnd: (res) => {
+          setSkillOutcome(res);
+          updateAndSaveProfile((prev) => {
+            const updated: PlayerProfile = {
+              ...prev,
+              xp: prev.xp + res.score,
+              totalScore: prev.totalScore + res.score,
+              skillChallengeBestScore: Math.max(prev.skillChallengeBestScore, res.score),
+            };
+            return appendHistory(updated, {
+              mode: 'SKILL CHALLENGE',
+              title: res.success ? 'Tantangan Berantai Lulus' : 'Waktu Habis',
+              score: res.score,
+              detail: `Waktu tempuh ${res.timeUsed.toFixed(1)} detik.`,
+            });
           });
-        });
-      },
-      onTechniqueEvent: ({ metric, count }) => {
-        updateAndSaveProfile(
-          (prev) => recordDailyTechniqueProgress(prev, metric, count).nextProfile
-        );
-      },
-    });
+        },
+        onTechniqueEvent: ({ metric, count }) => {
+          updateAndSaveProfile(
+            (prev) => recordDailyTechniqueProgress(prev, metric, count).nextProfile
+          );
+        },
+      });
+      worldRef.current = world;
+      setWebglError(null);
+    } catch {
+      setWebglError(
+        'Mode 3D WebGL tidak aktif di browser ini. Kamu tetap dapat menggunakan materi, kuis, dan profil.'
+      );
+    }
 
-    worldRef.current = world;
     return () => {
-      world.dispose();
+      world?.dispose();
       worldRef.current = null;
     };
   }, [updateAndSaveProfile]);
@@ -415,6 +424,10 @@ export default function App() {
     updateAndSaveProfile((prev) => ({ ...prev, settings: s }));
   };
 
+  const handleDailyRolloverCheck = useCallback(() => {
+    updateAndSaveProfile((prev) => ensureCurrentDailyChallenge(prev));
+  }, [updateAndSaveProfile]);
+
   const currentMissionSpec =
     TRAINING_MISSIONS.find((m) => m.id === selectedTechnique) || TRAINING_MISSIONS[0];
 
@@ -427,6 +440,12 @@ export default function App() {
     <div className="relative w-screen h-screen overflow-hidden bg-[#050912]">
       {/* Dedicated Isolated 3D Stadium WebGL Viewport */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
+
+      {webglError && (
+        <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-xl bg-slate-900/95 border border-amber-500/60 p-3 text-xs text-amber-200 shadow-xl">
+          {webglError}
+        </div>
+      )}
 
       {/* Smooth Console Transition Curtain */}
       {transitioning && (
@@ -474,7 +493,7 @@ export default function App() {
         <MainMenuScreen
           profile={profile}
           onSelectScreen={(target) => {
-            if (target === 'quiz') setQuizTopic('passing');
+            if (target === 'quiz') setQuizTopic(null);
             navigateWithTransition(target);
           }}
           onLaunchDailyTask={(targetScreen, technique) => {
@@ -484,9 +503,7 @@ export default function App() {
             }
             navigateWithTransition(targetScreen);
           }}
-          onDailyRolloverCheck={() =>
-            updateAndSaveProfile((prev) => ensureCurrentDailyChallenge(prev))
-          }
+          onDailyRolloverCheck={handleDailyRolloverCheck}
         />
       )}
 
@@ -523,7 +540,7 @@ export default function App() {
           onStartPlay={() => startTraining3D(selectedTechnique, selectedLevel)}
           onOpenQuiz={(tech) => {
             setQuizTopic(tech);
-            setScreen('quiz');
+            navigateWithTransition('quiz');
           }}
           onBack={() => navigateWithTransition('menu')}
         />
@@ -703,10 +720,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setMissionOutcome(null);
-                  setIsPlaying3D(false);
                   setQuizTopic(missionOutcome.technique);
-                  setScreen('quiz');
+                  navigateWithTransition('quiz');
                 }}
                 className="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white cursor-pointer"
               >

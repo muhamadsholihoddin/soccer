@@ -132,9 +132,11 @@ export class FootballWorld {
   // Training / challenge state
   private cones: THREE.Vector3[] = [];
   private gates: { pos: THREE.Vector3; passed: boolean; ring: THREE.Mesh }[] = [];
-  private targets: { pos: THREE.Vector3; radius: number; hit: boolean; mesh: THREE.Mesh }[] = [];
+  private targets: { pos: THREE.Vector3; radius: number; hit: boolean; mesh: THREE.Mesh; mate?: SimActor }[] = [];
   private headingPhase: 'wait' | 'incoming' | 'decision' | 'done' = 'wait';
   private headingTimer = 0;
+  private headingFlightTimer = 0;
+  private ballResetTimer = 0;
   private skillStage: 1 | 2 | 3 | 4 = 1;
   private promptTriggerTimer = 18;
   private activeTacticalPromptId: string | null = null;
@@ -162,14 +164,14 @@ export class FootballWorld {
     this.isSoftwareGl = (() => {
       try {
         const probe = document.createElement('canvas').getContext('webgl2');
-        if (!probe) return true;
+        if (!probe) return false;
         const ext = probe.getExtension('WEBGL_debug_renderer_info');
         const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
         const gpu = String(probe.getParameter(param));
         probe.getExtension('WEBGL_lose_context')?.loseContext();
         return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
       } catch {
-        return true;
+        return false;
       }
     })();
 
@@ -203,7 +205,9 @@ export class FootballWorld {
 
     // Mandatory studio environment reflection
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose();
     pmrem.dispose();
 
     // 3-point Stadium Lighting Rig
@@ -359,6 +363,8 @@ export class FootballWorld {
     this.ballOwner = null;
     this.goalCelebrateTimer = 0;
     this.closeUpTimer = 0;
+    this.headingFlightTimer = 0;
+    this.ballResetTimer = 0;
   }
 
   private spawnActor(
@@ -478,7 +484,7 @@ export class FootballWorld {
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(mx, 0.04, mz);
         this.propsGroup.add(ring);
-        this.targets.push({ pos: new THREE.Vector3(mx, 0, mz), radius: 2.2, hit: false, mesh: ring });
+        this.targets.push({ pos: new THREE.Vector3(mx, 0, mz), radius: 2.2, hit: false, mesh: ring, mate });
       });
 
       if (level >= 3) {
@@ -548,7 +554,7 @@ export class FootballWorld {
 
       this.spawnActor(42.5, 0, 'away', 'gk', '#facc15', '#0f172a', '1', 'Kiper');
 
-      this.targetRing.position.set(32, 0.05, 0);
+      this.targetRing.position.set(30, 0.05, 0);
       this.targetRing.visible = true;
 
       this.headingPhase = 'wait';
@@ -592,6 +598,14 @@ export class FootballWorld {
 
   public updateStemVisuals(params: StemLabParams) {
     if (this.mode.kind !== 'stem') return;
+    this.visualizersGroup.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.material) {
+        if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
+        else mesh.material.dispose();
+      }
+    });
     this.visualizersGroup.clear();
     this.trajectoryLine.visible = false;
 
@@ -928,6 +942,10 @@ export class FootballWorld {
         this.skillStage = 4;
         this.ballPos.set(22, BALL_RADIUS, 0);
         this.ballVel.set(0, 0, 0);
+        if (this.activeActor) {
+          this.activeActor.pos.set(20.8, 0, 0);
+          this.ballOwner = this.activeActor;
+        }
       }
       this.emitHudTelemetry();
     }
@@ -975,12 +993,12 @@ export class FootballWorld {
 
     // Heading contact in heading mode
     if (this.mode.kind === 'training' && this.mode.technique === 'heading') {
-      if (this.headingPhase === 'incoming' && distToBall < 3.6 && this.ballPos.y > 0.8) {
+      if (this.headingPhase === 'incoming' && distToBall < 4.5 && this.ballPos.y > 0.45) {
         me.model.actionType = 'head';
         me.model.actionTimer = 0.42;
         const aimX = Math.sin(me.facing);
         const aimZ = Math.cos(me.facing);
-        this.ballVel.set(aimX * 16 + 10, 4.2, aimZ * 12);
+        this.ballVel.set(Math.max(10, aimX * 16 + 10), 4.2, aimZ * 10);
         this.attempts++;
         this.successes++;
         this.obstaclesCleared++;
@@ -1084,7 +1102,11 @@ export class FootballWorld {
   };
 
   private afterDraw(cb: () => void) {
-    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext | null;
+    if (!gl || typeof gl.fenceSync !== 'function') {
+      this.frameId = requestAnimationFrame(cb);
+      return;
+    }
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     const poll = () => {
@@ -1313,9 +1335,10 @@ export class FootballWorld {
 
       // Training Level 4 moving teammate
       if (this.mode.kind === 'training' && this.mode.technique === 'passing' && this.mode.level === 4 && actor.team === 'home') {
-        const zTarget = Math.sin(elapsed * 1.4 + (actor.pos.x > 0 ? 1 : 0)) * 12;
+        const phaseOffset = actor.homeAnchor.z > 0 ? Math.PI : 0;
+        const zTarget = actor.homeAnchor.z * 0.5 + Math.sin(elapsed * 1.4 + phaseOffset) * 8;
         actor.vel.set(0, 0, (zTarget - actor.pos.z) * 2.2);
-        actor.pos.z += actor.vel.z * dt;
+        actor.pos.z = THREE.MathUtils.clamp(actor.pos.z + actor.vel.z * dt, -24, 24);
         actor.facing = actor.vel.z >= 0 ? 0 : Math.PI;
         actor.model.root.rotation.y = actor.facing;
         animatePlayerPose(actor.model, Math.min(1, Math.abs(actor.vel.z) / 7), dt, elapsed);
@@ -1335,7 +1358,7 @@ export class FootballWorld {
         actor.model.root.rotation.y = actor.facing;
         animatePlayerPose(actor.model, 0.6, dt, elapsed);
 
-        if (actor.pos.distanceTo(this.ballPos) < 1.15 && this.activeActor) {
+        if (actor.pos.distanceTo(this.ballPos) < 1.15 && this.activeActor && this.ballVel.x > -4) {
           // Tackle pushback
           this.ballVel.set(-9, 1, (Math.random() - 0.5) * 6);
           this.ballOwner = null;
@@ -1361,15 +1384,21 @@ export class FootballWorld {
             actor.model.root.rotation.y = actor.facing;
             animatePlayerPose(actor.model, 0.65, dt, elapsed);
           }
-          // AI kick if close to ball
-          if (len < 1.1 && this.ballPos.y < 0.8 && this.ballOwner !== this.activeActor) {
+          // AI kick if close to ball (with actionTimer cooldown)
+          if (
+            len < 1.1 &&
+            this.ballPos.y < 0.8 &&
+            this.ballOwner !== this.activeActor &&
+            actor.model.actionTimer <= 0
+          ) {
             actor.model.actionType = 'shoot';
-            actor.model.actionTimer = 0.36;
+            actor.model.actionTimer = 0.42;
             const goalX = isAway ? -44 : 44;
             _v2.set(goalX - this.ballPos.x, 0, (Math.random() - 0.5) * 8 - this.ballPos.z).normalize();
             const spd = isAway ? 15 * diffMult : 14;
             this.ballVel.set(_v2.x * spd, 1.8, _v2.z * spd);
             this.lastTouchTeam = isAway ? 'away' : 'home';
+            this.ballOwner = null;
             soundEngine.playKick(0.5);
           }
         } else {
@@ -1488,7 +1517,7 @@ export class FootballWorld {
         this.callbacks.onTechniqueEvent?.({ metric: 'goals', count: 1 });
         // Reset ball for next shot
         window.setTimeout(() => {
-          if (this.disposed || this.mode.kind !== 'training') return;
+          if (this.disposed || this.mode.kind !== 'training' || this.mode.technique !== 'shooting' || this.missionEnded) return;
           const startX = this.mode.level === 1 ? 26 : 21;
           this.ballPos.set(startX + 1.1, BALL_RADIUS, (Math.random() - 0.5) * 4);
           this.ballVel.set(0, 0, 0);
@@ -1532,6 +1561,7 @@ export class FootballWorld {
         this.feedbackTone = 'warning';
       }
       this.feedbackText = this.commentaryText;
+      this.ballOwner = null;
       this.ballPos.set(0, BALL_RADIUS, 0);
       this.ballVel.set(0, 0, 0);
       this.actors.forEach((a) => a.pos.copy(a.homeAnchor));
@@ -1542,11 +1572,10 @@ export class FootballWorld {
     // Passing targets check
     if (this.mode.kind === 'training' && this.mode.technique === 'passing') {
       for (const t of this.targets) {
-        // Keep target aligned with moving teammate in Level 4
-        const mate = this.actors.find((a) => a.team === 'home' && a !== this.activeActor && a.pos.distanceTo(t.pos) < 16);
-        if (mate && this.mode.level === 4) {
-          t.pos.copy(mate.pos);
-          t.mesh.position.set(mate.pos.x, 0.04, mate.pos.z);
+        // Keep target aligned with its assigned moving teammate in Level 4
+        if (t.mate && this.mode.level === 4) {
+          t.pos.copy(t.mate.pos);
+          t.mesh.position.set(t.mate.pos.x, 0.04, t.mate.pos.z);
         }
 
         if (this.ballPos.distanceTo(t.pos) < t.radius && this.ballVel.length() > 1.0) {
@@ -1554,6 +1583,7 @@ export class FootballWorld {
           this.obstaclesCleared++;
           this.score += 175;
           this.crowdExciteTimer = 1.2;
+          this.ballResetTimer = 0;
           soundEngine.playSuccessFanfare();
           soundEngine.playCrowdCheer('mild');
           this.feedbackText = `Operan Akurat! (${this.obstaclesCleared}/${this.obstaclesTotal})`;
@@ -1571,6 +1601,40 @@ export class FootballWorld {
           }
           break;
         }
+      }
+
+      // Auto-return ball if a missed pass stops far from player
+      if (!this.ballOwner && this.activeActor && this.ballPos.distanceTo(this.activeActor.pos) > 3.0 && this.ballVel.length() < 1.2) {
+        this.ballResetTimer += dt;
+        if (this.ballResetTimer >= 0.85) {
+          this.ballResetTimer = 0;
+          this.ballPos.set(this.activeActor.pos.x + 1.1, BALL_RADIUS, this.activeActor.pos.z);
+          this.ballVel.set(0, 0, 0);
+          this.ballOwner = this.activeActor;
+          this.feedbackText = 'Operan meleset! Bola dikembalikan — atur ulang arah & tekan X.';
+          this.feedbackTone = 'warning';
+        }
+      } else {
+        this.ballResetTimer = 0;
+      }
+    }
+
+    // Shooting training: auto-return ball after save/miss so player can shoot again smoothly
+    if (this.mode.kind === 'training' && this.mode.technique === 'shooting' && this.goalCelebrateTimer <= 0 && !this.missionEnded) {
+      if (!this.ballOwner && this.activeActor && this.ballPos.distanceTo(this.activeActor.pos) > 3.5 && (this.ballVel.length() < 1.4 || this.ballPos.x > 44.3)) {
+        this.ballResetTimer += dt;
+        if (this.ballResetTimer >= 1.1) {
+          this.ballResetTimer = 0;
+          const startX = this.mode.level === 1 ? 26 : 21;
+          this.ballPos.set(startX + 1.1, BALL_RADIUS, (Math.random() - 0.5) * 4);
+          this.ballVel.set(0, 0, 0);
+          this.activeActor.pos.set(startX, 0, this.ballPos.z);
+          this.ballOwner = this.activeActor;
+          this.feedbackText = 'Bola siap kembali! Amati posisi kiper & tembak ke sudut terbuka!';
+          this.feedbackTone = 'neutral';
+        }
+      } else {
+        this.ballResetTimer = 0;
       }
     }
 
@@ -1606,14 +1670,26 @@ export class FootballWorld {
             this.feedbackText = 'Amati bola lambung & pilih teknik / keputusan heading yang aman!';
             this.feedbackTone = 'neutral';
           } else {
-            // Lob aerial ball toward target ring
+            // Lob aerial ball accurately toward target ring (30, 1.55, 0)
             this.headingPhase = 'incoming';
+            this.headingFlightTimer = 0;
             this.ballPos.set(20.6, 0.9, -13.2);
-            this.ballVel.set(5.4, 7.2, 6.3);
+            this.ballVel.set(7.25, 7.55, 10.2);
             soundEngine.playKick(0.55);
-            this.feedbackText = 'Bola melambung! Masuk ke cincin hijau & tekan KOTAK/X saat bola tiba!';
+            this.feedbackText = 'Bola melambung menuju cincin hijau! Tekan KOTAK/X saat bola tiba!';
             this.feedbackTone = 'neutral';
           }
+        }
+      } else if (this.headingPhase === 'incoming') {
+        this.headingFlightTimer += dt;
+        // If ball touches ground after flight without being headed, reset lob so mission never softlocks
+        if (this.headingFlightTimer > 0.7 && this.ballPos.y <= BALL_RADIUS + 0.08 && this.ballVel.y <= 0.1) {
+          this.headingPhase = 'wait';
+          this.headingTimer = 1.2;
+          this.ballPos.set(20.6, BALL_RADIUS, -13.2);
+          this.ballVel.set(0, 0, 0);
+          this.feedbackText = 'Bola terlewat! Bersiap menyambut umpan lambung pelatih berikutnya...';
+          this.feedbackTone = 'warning';
         }
       } else if (this.headingPhase === 'done') {
         this.headingTimer -= dt;
@@ -1838,11 +1914,13 @@ export class FootballWorld {
     window.removeEventListener('resize', this.handleResize);
 
     this.scene.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const m = obj as THREE.Mesh;
-        m.geometry?.dispose();
-        if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
-        else m.material?.dispose();
+      const renderable = obj as THREE.Mesh | THREE.Line;
+      if (renderable.geometry) {
+        renderable.geometry.dispose();
+      }
+      if (renderable.material) {
+        if (Array.isArray(renderable.material)) renderable.material.forEach((mat) => mat.dispose());
+        else renderable.material.dispose();
       }
     });
     this.renderer.dispose();

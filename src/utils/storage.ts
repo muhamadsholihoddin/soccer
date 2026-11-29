@@ -98,23 +98,26 @@ export function loadProfile(): PlayerProfile {
     if (!raw) return createDefaultProfile();
     const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
     const def = createDefaultProfile();
+    const rawMissions = (parsed?.missions || {}) as Partial<PlayerProfile['missions']>;
     const merged: PlayerProfile = {
       ...def,
-      ...parsed,
+      ...(parsed || {}),
       missions: {
-        ...def.missions,
-        ...(parsed.missions || {}),
+        passing: { ...def.missions.passing, ...(rawMissions.passing || {}) },
+        dribbling: { ...def.missions.dribbling, ...(rawMissions.dribbling || {}) },
+        heading: { ...def.missions.heading, ...(rawMissions.heading || {}) },
+        shooting: { ...def.missions.shooting, ...(rawMissions.shooting || {}) },
       },
       settings: {
         ...def.settings,
-        ...(parsed.settings || {}),
+        ...(parsed?.settings || {}),
       },
       dailyChallenge: {
         ...def.dailyChallenge,
-        ...(parsed.dailyChallenge || {}),
+        ...(parsed?.dailyChallenge || {}),
       },
-      badges: Array.isArray(parsed.badges) ? parsed.badges : [],
-      history: Array.isArray(parsed.history) ? parsed.history : [],
+      badges: Array.isArray(parsed?.badges) ? parsed.badges : [],
+      history: Array.isArray(parsed?.history) ? parsed.history : [],
     };
     return ensureCurrentDailyChallenge(merged);
   } catch {

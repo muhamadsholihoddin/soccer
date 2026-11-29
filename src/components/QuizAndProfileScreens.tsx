@@ -33,7 +33,7 @@ import { computeMasteryStats } from '../utils/storage';
 import { soundEngine } from '../utils/audioEngine';
 
 interface QuizScreenProps {
-  initialTopic: TechniqueId | 'final';
+  initialTopic: TechniqueId | 'final' | null;
   profile: PlayerProfile;
   onCompleteQuiz: (
     topic: TechniqueId | 'final',
@@ -50,9 +50,7 @@ export const QuizCenterScreen: React.FC<QuizScreenProps> = ({
   onCompleteQuiz,
   onBack,
 }) => {
-  const [selectedTopic, setSelectedTopic] = useState<TechniqueId | 'final' | null>(
-    initialTopic === 'final' ? 'final' : null
-  );
+  const [selectedTopic, setSelectedTopic] = useState<TechniqueId | 'final' | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [qIdx, setQIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -83,17 +81,18 @@ export const QuizCenterScreen: React.FC<QuizScreenProps> = ({
   useEffect(() => {
     if (!selectedTopic || finished) return;
     const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id);
-          setFinished(true);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
   }, [selectedTopic, finished]);
+
+  useEffect(() => {
+    if (selectedTopic && !finished && questions.length > 0 && timeLeft === 0) {
+      setFinished(true);
+      const pct = Math.round((correctCount / questions.length) * 100);
+      onCompleteQuiz(selectedTopic, pct, correctCount, questions.length);
+    }
+  }, [timeLeft, selectedTopic, finished, questions.length, correctCount, onCompleteQuiz]);
 
   const handleAnswer = (optIdx: number) => {
     if (picked !== null || finished) return;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   CalendarClock,
@@ -143,17 +143,19 @@ export const MainMenuScreen: React.FC<MainMenuProps> = ({
 }) => {
   const stats = computeMasteryStats(profile);
   const [msLeft, setMsLeft] = useState<number>(() => getMsUntilNextReset());
+  const rolloverRef = useRef(onDailyRolloverCheck);
+  rolloverRef.current = onDailyRolloverCheck;
 
   useEffect(() => {
     const id = window.setInterval(() => {
       const remaining = getMsUntilNextReset();
       setMsLeft(remaining);
       if (remaining <= 1000) {
-        onDailyRolloverCheck();
+        rolloverRef.current();
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [onDailyRolloverCheck]);
+  }, []);
 
   const dailySpec = getDailyChallengeForDate();
   const dailyProgress = profile.dailyChallenge;
@@ -321,7 +323,11 @@ export const MainMenuScreen: React.FC<MainMenuProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div
+          className={`grid grid-cols-1 ${
+            dailySpec.tasks.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+          } gap-3`}
+        >
           {dailySpec.tasks.map((task) => {
             const currentVal = Math.min(task.target, dailyProgress[task.metric] || 0);
             const pct = Math.min(100, Math.round((currentVal / task.target) * 100));
