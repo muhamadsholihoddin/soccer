@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turbo Pitch Chase — Mobil Sport vs Polisi & Teknik Sepak Bola</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --font-display: 'Fredoka', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top, #e0f2fe 0%, #f8fafc 45%, #e2e8f0 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    .game-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .game-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.03);
+    }
+
+    .game-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .danger-pulse {
+      animation: pulseGlow 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+  <!-- Header Atas: Judul, Storyboard Stage (1-4), & Kontrol Suara/Reset -->
+  <header class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-4">
+    <div class="bg-white/95 backdrop-blur border border-slate-200/90 rounded-2xl shadow-sm p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14v-5l-2-4H7l-2 4v5z"></path>
+            <circle cx="7.5" cy="17.5" r="1.5"></circle>
+            <circle cx="16.5" cy="17.5" r="1.5"></circle>
+            <path d="M12 3v2"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              Turbo Pitch Chase
+            </h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+              Balap &amp; Sepak Bola
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            Menyelip mobil polisi sambil menguasai Passing, Dribbling, Shooting, Stopping &amp; Heading
+          </p>
+        </div>
+      </div>
+
+      <!-- Indikator Storyboard Stage 1 - 4 (Interaktif / Bisa Dipilih) -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="selectStage(1)" id="stage-btn-1"
+          class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-current/15 flex items-center justify-center text-[10px]">1</span>
+          <span>Awal &amp; Kontrol</span>
+        </button>
+        <button type="button" onclick="selectStage(2)" id="stage-btn-2"
+          class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-current/15 flex items-center justify-center text-[10px]">2</span>
+          <span>Dribbling &amp; Passing</span>
+        </button>
+        <button type="button" onclick="selectStage(3)" id="stage-btn-3"
+          class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-current/15 flex items-center justify-center text-[10px]">3</span>
+          <span>Shooting &amp; Heading</span>
+        </button>
+        <button type="button" onclick="selectStage(4)" id="stage-btn-4"
+          class="game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5">
+          <span class="w-4 h-4 rounded-full bg-current/15 flex items-center justify-center text-[10px]">4</span>
+          <span>Lolos &amp; Evaluasi</span>
+        </button>
+      </div>
+
+      <!-- Tombol Panduan, Suara, & Reset -->
+      <div class="flex items-center gap-2 self-end lg:self-auto">
+        <button type="button" onclick="openConceptModal()"
+          class="game-btn px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Materi Teknik</span>
+        </button>
+
+        <button type="button" onclick="toggleSound()" id="sound-btn"
+          class="game-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5"
+          title="Aktifkan/Matikan Efek Suara">
+          <svg id="sound-icon-on" class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="sound-icon-off" class="w-4 h-4 text-rose-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="sound-label">Suara ON</span>
+        </button>
+
+        <button type="button" onclick="resetGame()"
+          class="game-btn px-3 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-sm text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Mulai Ulang</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Area Utama: Canvas Balap + Panel Info & Materi Sepak Bola -->
+  <main class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 flex-1 flex flex-col gap-3">
+    <!-- Bar Status Atas (Skor, Jarak Polisi, Turbo, & Progres Materi) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <div class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 shadow-sm">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Skor &amp; Jarak Tempuh</div>
+        <div class="mt-1 flex items-baseline justify-between gap-2">
+          <span id="hud-score" class="font-display text-xl sm:text-2xl font-bold text-slate-900">0</span>
+          <span id="hud-distance" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">0 m</span>
+        </div>
+      </div>
+
+      <div id="police-card" class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+          <span class="text-rose-600 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            Jarak Mobil Polisi
+          </span>
+          <span id="hud-police-gap" class="text-slate-700 font-extrabold"> Aman (85m)</span>
+        </div>
+        <div class="mt-2 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+          <div id="police-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500 transition-all duration-200 rounded-full" style="width: 85%;"></div>
+        </div>
+      </div>
+
+      <div class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+          <span class="text-sky-600">Energi Turbo / Tendang</span>
+          <span id="hud-turbo" class="text-sky-700 font-extrabold">100%</span>
+        </div>
+        <div class="mt-2 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+          <div id="turbo-bar" class="h-full bg-gradient-to-r from-sky-400 to-blue-600 transition-all duration-150 rounded-full" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="bg-white/95 border border-slate-200/90 rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
+          <span class="text-indigo-600">Teknik Sepak Bola</span>
+          <span id="hud-mastery" class="text-indigo-700 font-extrabold">0/5</span>
+        </div>
+        <div id="technique-badges" class="mt-1.5 flex flex-wrap gap-1">
+          <!-- Diisi otomatis via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Storyboard Aktif -->
+    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl px-4 py-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border border-slate-700/80">
+      <div class="flex items-center gap-2.5">
+        <span id="storyboard-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-display text-xs font-bold shrink-0">
+          STAGE 1/4
+        </span>
+        <div>
+          <span id="storyboard-title" class="font-bold text-xs sm:text-sm text-amber-300">
+            Awal Kejaran: Pemanasan &amp; Kontrol Jalur
+          </span>
+          <span id="storyboard-desc" class="text-xs text-slate-300 block sm:inline sm:ml-1.5">
+            — Hindari kerucut latihan dan ambil Bola Teknik Dasar untuk menjauh dari mobil polisi!
+          </span>
+        </div>
+      </div>
+      <div id="live-tip" class="text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-700/50 px-2.5 py-1 rounded-xl shrink-0">
+        Tips: Kaki bagian dalam = akurasi passing!
+      </div>
+    </div>
+
+    <!-- Layout Grid: Canvas Game + Sidebar Materi Teknik Sepak Bola -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch flex-1">
+      <!-- Kolom Kiri/Tengah: Arena Balap Canvas -->
+      <div class="lg:col-span-8 flex flex-col bg-white/90 border border-slate-200 rounded-3xl shadow-md overflow-hidden relative min-h-[420px] sm:min-h-[480px]">
+        <div class="relative flex-1 w-full h-full">
+          <canvas id="gameCanvas"></canvas>
+
+          <!-- Overlay Kuis / Tantangan Teknik Dasar Sepak Bola -->
+          <div id="quiz-overlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm z-20 flex items-center justify-center p-3 sm:p-5">
+            <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+              <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 px-5 py-3.5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-xl">⚽</span>
+                  <div>
+                    <div class="text-[11px] uppercase tracking-wider font-bold text-emerald-100">Tantangan Teknik Dasar Sepak Bola</div>
+                    <h3 id="quiz-topic" class="font-display text-lg font-bold leading-tight">Dribbling</h3>
+                  </div>
+                </div>
+                <span class="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-full">Boost +20m</span>
+              </div>
+
+              <div class="p-4 sm:p-5">
+                <p id="quiz-question" class="text-sm sm:text-base font-bold text-slate-900 leading-snug mb-3.5">
+                  Pertanyaan muncul di sini...
+                </p>
+
+                <div id="quiz-options" class="space-y-2">
+                  <!-- Opsi jawaban dirender JS -->
+                </div>
+
+                <!-- Umpan Balik Penjelasan Teknik Setelah Menjawab -->
+                <div id="quiz-feedback" class="hidden mt-3.5 p-3 rounded-2xl border text-xs sm:text-sm leading-relaxed">
+                  <!-- Diisi JS -->
+                </div>
+
+                <div class="mt-4 flex items-center justify-between gap-2">
+                  <button type="button" onclick="skipQuizAndContinue()"
+                    class="game-btn px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                    Lewati &amp; Lanjut Balap
+                  </button>
+                  <button type="button" id="quiz-continue-btn" onclick="closeQuizAndResume()"
+                    class="game-btn hidden px-4 py-2 rounded-xl bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-xs sm:text-sm font-bold shadow">
+                    Lanjut Kejaran! →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overlay Start / Game Over / Victory -->
+          <div id="status-overlay" class="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] z-10 flex items-center justify-center p-4">
+            <div class="bg-white/98 max-w-md w-full rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 text-center">
+              <div id="status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
+                <span>🏎️</span>
+                <span>SIAP MENYELIP &amp; BELAJAR SEPAK BOLA</span>
+              </div>
+              <h2 id="status-title" class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+                Mobil Sport vs Mobil Polisi
+              </h2>
+              <p id="status-desc" class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Kemudikan mobil sport di jalan raya stadion, hindari blokade &amp; rintangan, lalu tangkap <strong class="text-emerald-700">Bola Teknik Dasar</strong> untuk menjawab kuis sepak bola dan menjauh dari kejaran polisi!
+              </p>
+
+              <div class="mt-4 grid grid-cols-2 gap-2 text-left bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-xs">
+                <div>
+                  <span class="font-bold text-slate-800 block">⬅️ ➡️ / A &amp; D</span>
+                  <span class="text-slate-500">Pindah jalur / menyetir</span>
+                </div>
+                <div>
+                  <span class="font-bold text-slate-800 block">⬆️ / W / Spasi</span>
+                  <span class="text-slate-500">Turbo &amp; Tendang Rintangan</span>
+                </div>
+              </div>
+
+              <div id="final-stats" class="hidden mt-3 p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-900 font-semibold">
+                <!-- Diisi saat tamat -->
+              </div>
+
+              <button type="button" id="start-play-btn" onclick="startGame()"
+                class="game-btn mt-4 w-full py-3 rounded-2xl bg-gradient-to-b from-amber-400 via-orange-500 to-rose-500 text-white font-display text-base sm:text-lg font-bold shadow-lg">
+                Gas Pol &amp; Mulai Balapan!
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kontrol Sentuh Khusus HP / Tablet (di bawah Canvas) -->
+        <div class="bg-slate-50 border-t border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 lg:hidden">
+          <div class="flex items-center gap-2">
+            <button type="button" id="touch-left"
+              class="game-btn w-14 h-12 rounded-2xl bg-white border-2 border-slate-300 shadow-sm flex items-center justify-center text-slate-800 font-bold text-lg active:bg-amber-100">
+              ⬅️
+            </button>
+            <button type="button" id="touch-right"
+              class="game-btn w-14 h-12 rounded-2xl bg-white border-2 border-slate-300 shadow-sm flex items-center justify-center text-slate-800 font-bold text-lg active:bg-amber-100">
+              ➡️
+            </button>
+          </div>
+          <div class="text-[11px] font-bold text-slate-500 text-center">
+            Kontrol Sentuh
+          </div>
+          <button type="button" id="touch-turbo"
+            class="game-btn px-4 h-12 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 text-white font-bold text-xs shadow flex items-center gap-1.5">
+            <span>⚡</span>
+            <span>TURBO / TENDANG</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Ringkasan Materi Teknik Dasar Sepak Bola -->
+      <aside class="lg:col-span-4 bg-white/95 border border-slate-200 rounded-3xl shadow-sm p-4 flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Modul Belajar</span>
+              <h2 class="font-display text-lg font-bold text-slate-900">5 Teknik Dasar Sepak Bola</h2>
+            </div>
+            <span class="text-2xl">🥅</span>
+          </div>
+
+          <div id="technique-cards" class="mt-3 space-y-2 max-h-[390px] overflow-y-auto pr-1">
+            <!-- Kartu materi dirender JS -->
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200/90 rounded-2xl p-3 text-xs text-amber-950">
+          <div class="font-bold flex items-center gap-1.5 mb-1">
+            <span>🚓</span>
+            <span>Mekanik Kejaran Polisi</span>
+          </div>
+          <p class="text-amber-900/90 leading-relaxed">
+            Menabrak rintangan membuat polisi mendekat. Menangkap <strong>Bola Teknik</strong> dan menjawab kuis dengan tepat memberi <strong>Turbo Boost</strong> serta menjauhkan mobil polisi hingga kamu lolos di <strong>Stage 4</strong>!
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Modal Ensiklopedia Lengkap Teknik Dasar Sepak Bola -->
+  <div id="concept-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="bg-white max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Panduan Lengkap PJOK / Sepak Bola</span>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Teknik Dasar Permainan Sepak Bola</h3>
+        </div>
+        <button type="button" onclick="closeConceptModal()"
+          class="game-btn w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div id="full-concept-list" class="mt-4 space-y-3">
+        <!-- Diisi via JS -->
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button type="button" onclick="closeConceptModal()"
+          class="game-btn px-5 py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-bold">
+          Mengerti &amp; Kembali
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Singkat -->
+  <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-2xl shadow-xl border border-slate-700">
+    <!-- Pesan toast -->
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MATERI TEKNIK DASAR SEPAK BOLA & BANK KUIS INTERAKTIF
+    // =========================================================================
+    const FOOTBALL_TECHNIQUES = [
+      {
+        id: 'passing',
+        name: 'Passing (Mengumpan)',
+        short: 'Passing',
+        color: 'emerald',
+        icon: '👟',
+        summary: 'Mengoper bola ke rekan setim secara akurat. Kaki bagian dalam paling sering dipakai untuk umpan jarak dekat karena permukaan bidang sentuhnya luas dan stabil.',
+        keyPoint: 'Letakkan kaki tumpu di samping bola, lutut sedikit ditekuk, lalu ayunkan kaki penendang dengan kaki bagian dalam.'
+      },
+      {
+        id: 'dribbling',
+        name: 'Dribbling (Menggiring)',
+        short: 'Dribbling',
+        color: 'sky',
+        icon: '🌀',
+        summary: 'Membawa bola melewati lawan sambil berlari. Kunci utamanya adalah sentuhan ringan dan terukur agar bola tetap berada dalam jangkauan kaki.',
+        keyPoint: 'Gunakan punggung kaki atau sisi kaki dengan sentuhan lembut sambil menjaga pandangan tetap awas ke sekitar.'
+      },
+      {
+        id: 'shooting',
+        name: 'Shooting (Menendang ke Gawang)',
+        short: 'Shooting',
+        color: 'rose',
+        icon: '🎯',
+        summary: 'Tendangan keras dan terarah ke gawang untuk mencetak gol. Biasanya menggunakan punggung kaki (kura-kura kaki) untuk menghasilkan tenaga optimal.',
+        keyPoint: 'Arahkan pandangan ke target, ayunkan kaki dengan punggung kaki, dan ikuti gerakan lanjut (follow through).'
+      },
+      {
+        id: 'stopping',
+        name: 'Stopping / Controlling',
+        short: 'Controlling',
+        color: 'amber',
+        icon: '🛑',
+        summary: 'Menghentikan dan menguasai bola yang datang agar mudah dimainkan berikutnya. Mengontrol bola dengan baik memudahkan transisi ke passing atau dribbling.',
+        keyPoint: 'Tarik sedikit bagian tubuh yang menyentuh bola (kaki bagian dalam, telapak kaki, atau dada) untuk meredam laju bola.'
+      },
+      {
+        id: 'heading',
+        name: 'Heading (Menyundul Bola)',
+        short: 'Heading',
+        color: 'indigo',
+        icon: '🧠',
+        summary: 'Menyundul bola yang melayang di udara untuk mengoper, menyapu bahaya, atau mencetak gol. Perkenaan bola yang tepat adalah pada dahi (kening).',
+        keyPoint: 'Buka mata, posisikan tubuh seimbang, gunakan otot leher & badan, dan sentuhkan bola pada dahi.'
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        techniqueId: 'passing',
+        topic: 'Passing (Mengumpan)',
+        question: 'Bagian kaki manakah yang paling umum digunakan untuk melakukan passing jarak dekat yang akurat dan terarah?',
+        options: [
+          'Kaki bagian dalam',
+          'Tumit belakang sepatu',
+          'Ujung jari kaki saja'
+        ],
+        correctIndex: 0,
+        explanation: 'Passing menggunakan kaki bagian dalam memberikan bidang sentuh yang lebar dan rata sehingga arah bola lebih mudah dikontrol dan akurat.'
+      },
+      {
+        techniqueId: 'passing',
+        topic: 'Passing (Mengumpan)',
+        question: 'Di mana posisi kaki tumpu yang tepat saat melakukan passing bola datar di tanah?',
+        options: [
+          'Jauh di belakang garis gawang',
+          'Di samping bola dengan lutut sedikit ditekuk',
+          'Melayang di udara saat menendang'
+        ],
+        correctIndex: 1,
+        explanation: 'Kaki tumpu ditempatkan di samping bola dengan lutut sedikit ditekuk agar tubuh seimbang dan ayunan kaki umpan stabil.'
+      },
+      {
+        techniqueId: 'dribbling',
+        topic: 'Dribbling (Menggiring)',
+        question: 'Apa prinsip utama saat melakukan dribbling agar bola tidak mudah direbut lawan?',
+        options: [
+          'Menendang bola sejauh mungkin lalu berlari',
+          'Menyentuh bola dengan ringan dan terukur agar tetap terkontrol',
+          'Menunduk terus tanpa melihat sekeliling'
+        ],
+        correctIndex: 1,
+        explanation: 'Dribbling yang baik menggunakan sentuhan ringan agar bola tetap dekat dan mudah diarahkan saat melewati lawan.'
+      },
+      {
+        techniqueId: 'shooting',
+        topic: 'Shooting (Menendang ke Sasaran)',
+        question: 'Bagian kaki manakah yang sering digunakan untuk shooting keras ke arah gawang?',
+        options: [
+          'Punggung kaki (kura-kura kaki)',
+          'Bagian betis',
+          'Sisi luar tumit'
+        ],
+        correctIndex: 0,
+        explanation: 'Punggung kaki memungkinkan ayunan bertenaga besar dengan perkenaan yang solid ke arah sasaran gawang.'
+      },
+      {
+        techniqueId: 'stopping',
+        topic: 'Stopping / Controlling',
+        question: 'Bagaimana cara meredam bola yang datang saat melakukan stopping/controlling?',
+        options: [
+          'Mengeraskan kaki dan mendorong bola ke arah lawan',
+          'Menarik sedikit bagian tubuh yang menyentuh bola untuk meredam laju',
+          'Membiarkan bola memantul liar tanpa arah'
+        ],
+        correctIndex: 1,
+        explanation: 'Controlling yang baik meredam momentum bola dengan menarik sedikit kaki/tubuh saat bersentuhan sehingga bola langsung siap dimainkan.'
+      },
+      {
+        techniqueId: 'heading',
+        topic: 'Heading (Menyundul Bola)',
+        question: 'Bagian kepala manakah yang tepat digunakan saat melakukan heading bola?',
+        options: [
+          'Dahi (kening)',
+          'Ubun-ubun bagian atas',
+          'Bagian belakang kepala'
+        ],
+        correctIndex: 0,
+        explanation: 'Heading yang aman dan terarah menggunakan dahi (kening) dengan mata terbuka dan gerakan badan serta leher yang terkoordinasi.'
+      }
+    ];
+
+    const STORY_STAGES = [
+      {
+        stage: 1,
+        badge: 'STAGE 1/4',
+        title: 'Awal Kejaran: Pemanasan & Kontrol Jalur',
+        desc: 'Sirene polisi berbunyi! Atur jalur mobil sport, hindari rintangan, dan ambil Bola Teknik Dasar.',
+        tip: 'Tips: Kaki bagian dalam = akurasi passing!',
+        minDist: 0,
+        maxDist: 350,
+        speedMultiplier: 1.0
+      },
+      {
+        stage: 2,
+        badge: 'STAGE 2/4',
+        title: 'Aksi Menyelip: Dribbling & Passing',
+        desc: 'Lalu lintas makin lincah! Gunakan kelincahan menyalip seperti dribbling dan passing terukur.',
+        tip: 'Tips: Dribbling = sentuhan ringan agar terkontrol.',
+        minDist: 350,
+        maxDist: 750,
+        speedMultiplier: 1.15
+      },
+      {
+        stage: 3,
+        badge: 'STAGE 3/4',
+        title: 'Blokade Ketat: Shooting, Stopping & Heading',
+        desc: 'Mobil polisi menekan dari belakang! Manfaatkan Turbo/Tendang (Spasi/W/Atas) & jawab kuis teknik.',
+        tip: 'Tips: Shooting pakai punggung kaki & follow through.',
+        minDist: 750,
+        maxDist: 1150,
+        speedMultiplier: 1.3
+      },
+      {
+        stage: 4,
+        badge: 'STAGE 4/4',
+        title: 'Menuju Garis Lolos & Evaluasi Sepak Bola',
+        desc: 'Sedikit lagi menuju zona bebas stadion! Pertahankan jarak aman dari polisi hingga garis finis.',
+        tip: 'Tips: Controlling meredam bola, Heading pakai dahi.',
+        minDist: 1150,
+        maxDist: 1500,
+        speedMultiplier: 1.42
+      }
+    ];
+
+    // =========================================================================
+    // 2. AUDIO SINTESIS SEDERHANA (WEB AUDIO API - TANPA FILE EKSTERNAL)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+        const audio = ensureContext();
+        if (!audio) return;
+        const now = audio.currentTime + delay;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        setEnabled(val) { enabled = val; },
+        isEnabled() { return enabled; },
+        pickupBall() {
+          playTone(523.25, 0.11, 'triangle', 0.1, 0);
+          playTone(659.25, 0.14, 'triangle', 0.1, 0.08);
+        },
+        correct() {
+          playTone(587.33, 0.12, 'sine', 0.11, 0);
+          playTone(783.99, 0.12, 'sine', 0.11, 0.1);
+          playTone(1046.5, 0.22, 'sine', 0.12, 0.2);
+        },
+        wrong() {
+          playTone(220, 0.16, 'sawtooth', 0.08, 0);
+          playTone(165, 0.22, 'sawtooth', 0.08, 0.12);
+        },
+        hitObstacle() {
+          playTone(130, 0.2, 'sawtooth', 0.12, 0);
+          playTone(90, 0.24, 'square', 0.08, 0.06);
+        },
+        turbo() {
+          playTone(340, 0.15, 'sawtooth', 0.07, 0);
+          playTone(520, 0.18, 'triangle', 0.08, 0.05);
+        },
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            playTone(f, 0.2, 'triangle', 0.11, i * 0.12);
+          });
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 3. STATE GAME & REFERENSI DOM
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const LANE_COUNT = 3;
+    const WIN_DISTANCE = 1500; // meter menuju garis lolos
+
+    let gameState = {
+      running: false,
+      pausedForQuiz: false,
+      gameOver: false,
+      victory: false,
+      score: 0,
+      distance: 0,
+      policeGap: 85, // 0 = tertangkap polisi, 100 = sangat jauh/aman
+      turbo: 100,
+      isTurboActive: false,
+      currentStage: 1,
+      masteredIds: new Set(),
+      answeredCorrectCount: 0,
+      answeredTotalCount: 0,
+      roadScroll: 0,
+      sirenPhase: 0,
+      screenShake: 0,
+      player: {
+        lane: 1, // 0, 1, 2
+        x: 0,
+        y: 0,
+        targetX: 0,
+        width: 48,
+        height: 86,
+        kickAnim: 0
+      },
+      police: {
+        lane: 1,
+        x: 0,
+        y: 0,
+        targetX: 0,
+        width: 50,
+        height: 88
+      },
+      obstacles: [],
+      balls: [],
+      particles: [],
+      floatingTexts: [],
+      spawnTimer: 0,
+      ballSpawnTimer: 0,
+      usedQuestionIndices: new Set(),
+      activeQuiz: null,
+      quizAnswered: false
+    };
+
+    // Input keyboard & sentuh
+    const keys = {
+      left: false,
+      right: false,
+      turbo: false
+    };
+
+    // =========================================================================
+    // 4. INISIALISASI TAMPILAN MATERI & STAGE
+    // =========================================================================
+    function renderTechniqueCards() {
+      const container = document.getElementById('technique-cards');
+      const badgesContainer = document.getElementById('technique-badges');
+      const fullList = document.getElementById('full-concept-list');
+
+      container.innerHTML = '';
+      badgesContainer.innerHTML = '';
+      fullList.innerHTML = '';
+
+      FOOTBALL_TECHNIQUES.forEach((tech) => {
+        const mastered = gameState.masteredIds.has(tech.id);
+
+        // Badge mini di HUD atas
+        const badge = document.createElement('span');
+        badge.className = `text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border ${
+          mastered
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : 'bg-slate-100 text-slate-400 border-slate-200'
+        }`;
+        badge.textContent = tech.short.split(' ')[0];
+        badgesContainer.appendChild(badge);
+
+        // Kartu ringkas di sidebar
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-2xl border transition ${
+          mastered
+            ? 'bg-emerald-50/80 border-emerald-200'
+            : 'bg-slate-50/90 border-slate-200/80 hover:border-slate-300'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-base">${tech.icon}</span>
+              <span class="font-bold text-xs text-slate-900">${tech.name}</span>
+            </div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+              mastered ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 border border-slate-200'
+            }">
+              ${mastered ? 'Dikuasai ✓' : 'Materi'}
+            </span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-600 leading-relaxed">${tech.summary}</p>
+        `;
+        container.appendChild(card);
+
+        // Item lengkap di modal panduan
+        const fullItem = document.createElement('div');
+        fullItem.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200';
+        fullItem.innerHTML = `
+          <div class="flex items-center gap-2 text-base font-bold text-slate-900">
+            <span class="text-xl">${tech.icon}</span>
+            <span>${tech.name}</span>
+          </div>
+          <p class="mt-1.5 text-sm text-slate-700 leading-relaxed">${tech.summary}</p>
+          <div class="mt-2 p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-xs font-semibold text-sky-900">
+            💡 Fokus Gerak: ${tech.keyPoint}
+          </div>
+        `;
+        fullList.appendChild(fullItem);
+      });
+    }
+
+    function updateStoryboardUI() {
+      const stageObj = STORY_STAGES.find((s) => s.stage === gameState.currentStage) || STORY_STAGES[0];
+      document.getElementById('storyboard-badge').textContent = stageObj.badge;
+      document.getElementById('storyboard-title').textContent = stageObj.title;
+      document.getElementById('storyboard-desc').textContent = ` — ${stageObj.desc}`;
+      document.getElementById('live-tip').textContent = stageObj.tip;
+
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`stage-btn-${i}`);
+        if (!btn) continue;
+        if (i === gameState.currentStage) {
+          btn.className = 'game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-slate-900 text-white border-slate-900 shadow-sm';
+        } else if (i < gameState.currentStage) {
+          btn.className = 'game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200';
+        } else {
+          btn.className = 'game-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        }
+      }
+    }
+
+    // Pengguna bisa memilih stage storyboard untuk melompat ke tahapan cerita & jarak terkait
+    function selectStage(stageNum) {
+      const stageObj = STORY_STAGES.find((s) => s.stage === stageNum);
+      if (!stageObj) return;
+      gameState.currentStage = stageNum;
+      gameState.distance = Math.max(gameState.distance, stageObj.minDist);
+      updateStoryboardUI();
+      updateHUD();
+      showToast(`Storyboard beralih ke ${stageObj.badge}: ${stageObj.title}`);
+    }
+
+    // =========================================================================
+    // 5. UKURAN CANVAS RESPONSIF & GEOMETRI JALAN
+    // =========================================================================
+    function getRoadGeometry() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const roadWidth = Math.min(w * 0.72, 420);
+      const roadLeft = (w - roadWidth) / 2;
+      const laneWidth = roadWidth / LANE_COUNT;
+      return { w, h, roadWidth, roadLeft, laneWidth };
+    }
+
+    function syncCarPositions(snap = false) {
+      const { roadLeft, laneWidth, h } = getRoadGeometry();
+      const playerTargetX = roadLeft + (gameState.player.lane + 0.5) * laneWidth;
+      const policeTargetX = roadLeft + (gameState.police.lane + 0.5) * laneWidth;
+
+      gameState.player.targetX = playerTargetX;
+      gameState.police.targetX = policeTargetX;
+      gameState.player.y = h - Math.max(108, h * 0.22);
+
+      // Posisi vertikal mobil polisi bergantung pada jarak kejaran (policeGap: 0..100)
+      const gapFactor = Math.max(0, Math.min(1, gameState.policeGap / 100));
+      const maxPoliceOffset = Math.min(150, h * 0.27);
+      const minPoliceOffset = 68;
+      gameState.police.y = gameState.player.y + minPoliceOffset + gapFactor * (maxPoliceOffset - minPoliceOffset);
+
+      if (snap) {
+        gameState.player.x = playerTargetX;
+        gameState.police.x = policeTargetX;
+      }
+    }
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width));
+      canvas.height = Math.max(360, Math.floor(rect.height));
+      syncCarPositions(true);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 6. ALUR PERMAINAN (START, RESET, KUIS, MENANG/KALAH)
+    // =========================================================================
+    function resetGame() {
+      gameState.running = false;
+      gameState.pausedForQuiz = false;
+      gameState.gameOver = false;
+      gameState.victory = false;
+      gameState.score = 0;
+      gameState.distance = 0;
+      gameState.policeGap = 82;
+      gameState.turbo = 100;
+      gameState.isTurboActive = false;
+      gameState.currentStage = 1;
+      gameState.masteredIds.clear();
+      gameState.answeredCorrectCount = 0;
+      gameState.answeredTotalCount = 0;
+      gameState.obstacles = [];
+      gameState.balls = [];
+      gameState.particles = [];
+      gameState.floatingTexts = [];
+      gameState.spawnTimer = 0.6;
+      gameState.ballSpawnTimer = 1.4;
+      gameState.usedQuestionIndices.clear();
+      gameState.activeQuiz = null;
+      gameState.quizAnswered = false;
+
+      gameState.player.lane = 1;
+      gameState.police.lane = 1;
+      syncCarPositions(true);
+
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      document.getElementById('final-stats').classList.add('hidden');
+      document.getElementById('status-badge').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2';
+      document.getElementById('status-badge').innerHTML = '<span>🏎️</span><span>SIAP MENYELIP &amp; BELAJAR SEPAK BOLA</span>';
+      document.getElementById('status-title').textContent = 'Mobil Sport vs Mobil Polisi';
+      document.getElementById('status-desc').innerHTML = 'Kemudikan mobil sport di jalan raya stadion, hindari blokade &amp; rintangan, lalu tangkap <strong class="text-emerald-700">Bola Teknik Dasar</strong> untuk menjawab kuis sepak bola dan menjauh dari kejaran polisi!';
+      document.getElementById('start-play-btn').textContent = 'Gas Pol & Mulai Balapan!';
+      document.getElementById('status-overlay').classList.remove('hidden');
+
+      renderTechniqueCards();
+      updateStoryboardUI();
+      updateHUD();
+    }
+
+    function startGame() {
+      if (gameState.gameOver || gameState.victory) {
+        resetGame();
+      }
+      document.getElementById('status-overlay').classList.add('hidden');
+      gameState.running = true;
+      gameState.pausedForQuiz = false;
+      showToast('Kejaran dimulai! Tangkap Bola Teknik Dasar & hindari rintangan.');
+    }
+
+    function endGame(isVictory) {
+      gameState.running = false;
+      gameState.pausedForQuiz = false;
+      gameState.gameOver = !isVictory;
+      gameState.victory = isVictory;
+
+      const overlay = document.getElementById('status-overlay');
+      const badge = document.getElementById('status-badge');
+      const title = document.getElementById('status-title');
+      const desc = document.getElementById('status-desc');
+      const stats = document.getElementById('final-stats');
+      const btn = document.getElementById('start-play-btn');
+
+      if (isVictory) {
+        SoundFX.victory();
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold mb-2';
+        badge.innerHTML = '<span>🏆</span><span>LOLOS DARI KEJARAN POLISI!</span>';
+        title.textContent = 'Aksi Sempurna di Lapangan & Jalan!';
+        desc.textContent = 'Kamu berhasil lolos dari kejaran mobil polisi sekaligus mendalami teknik dasar permainan sepak bola.';
+      } else {
+        SoundFX.hitObstacle();
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold mb-2';
+        badge.innerHTML = '<span>🚨</span><span>TERKEJAR MOBIL POLISI!</span>';
+        title.textContent = 'Mobil Polisi Menempel Ketat!';
+        desc.textContent = 'Jangan khawatir! Tangkap Bola Teknik Dasar dan jawab pertanyaan dengan tepat agar mobil sport melesat menjauh.';
+      }
+
+      const accuracy = gameState.answeredTotalCount > 0
+        ? Math.round((gameState.answeredCorrectCount / gameState.answeredTotalCount) * 100)
+        : 0;
+
+      stats.classList.remove('hidden');
+      stats.innerHTML = `
+        Skor Akhir: <strong>${Math.floor(gameState.score)}</strong> • Jarak: <strong>${Math.floor(gameState.distance)}m / ${WIN_DISTANCE}m</strong><br/>
+        Teknik Dikuasai: <strong>${gameState.masteredIds.size}/5</strong> • Akurasi Kuis: <strong>${accuracy}%</strong> (${gameState.answeredCorrectCount}/${gameState.answeredTotalCount})
+      `;
+
+      btn.textContent = 'Main Lagi dari Stage 1';
+      overlay.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. KUIS INTERAKTIF TEKNIK DASAR SEPAK BOLA
+    // =========================================================================
+    function triggerTechniqueQuiz(preferredTechId = null) {
+      gameState.pausedForQuiz = true;
+      gameState.quizAnswered = false;
+
+      // Pilih pertanyaan sesuai teknik bola yang diambil jika memungkinkan
+      let candidates = QUIZ_QUESTIONS
+        .map((q, idx) => ({ q, idx }))
+        .filter((item) => !gameState.usedQuestionIndices.has(item.idx));
+
+      if (candidates.length === 0) {
+        gameState.usedQuestionIndices.clear();
+        candidates = QUIZ_QUESTIONS.map((q, idx) => ({ q, idx }));
+      }
+
+      let chosen = candidates.find((c) => preferredTechId && c.q.techniqueId === preferredTechId);
+      if (!chosen) {
+        chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      gameState.usedQuestionIndices.add(chosen.idx);
+      gameState.activeQuiz = chosen.q;
+
+      document.getElementById('quiz-topic').textContent = chosen.q.topic;
+      document.getElementById('quiz-question').textContent = chosen.q.question;
+
+      const optionsBox = document.getElementById('quiz-options');
+      optionsBox.innerHTML = '';
+
+      chosen.q.options.forEach((optText, idx) => {
+        const optBtn = document.createElement('button');
+        optBtn.type = 'button';
+        optBtn.className = 'game-btn w-full text-left px-4 py-2.5 rounded-2xl border-2 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-xs sm:text-sm font-bold text-slate-800 transition flex items-center gap-2.5';
+        const letter = ['A', 'B', 'C'][idx] || String(idx + 1);
+        optBtn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">${letter}</span>
+          <span>${optText}</span>
+        `;
+        optBtn.onclick = () => handleQuizAnswer(idx, optBtn);
+        optionsBox.appendChild(optBtn);
+      });
+
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-continue-btn').classList.add('hidden');
+      document.getElementById('quiz-overlay').classList.remove('hidden');
+    }
+
+    function handleQuizAnswer(selectedIdx, clickedBtn) {
+      if (gameState.quizAnswered || !gameState.activeQuiz) return;
+      gameState.quizAnswered = true;
+      gameState.answeredTotalCount += 1;
+
+      const q = gameState.activeQuiz;
+      const isCorrect = selectedIdx === q.correctIndex;
+      const allButtons = document.querySelectorAll('#quiz-options button');
+
+      allButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.correctIndex) {
+          btn.className = 'w-full text-left px-4 py-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-900 flex items-center gap-2.5';
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.className = 'w-full text-left px-4 py-2.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-xs sm:text-sm font-bold text-rose-900 flex items-center gap-2.5';
+        } else {
+          btn.classList.add('opacity-60');
+        }
+      });
+
+      const feedback = document.getElementById('quiz-feedback');
+      feedback.classList.remove('hidden');
+
+      if (isCorrect) {
+        SoundFX.correct();
+        gameState.answeredCorrectCount += 1;
+        gameState.masteredIds.add(q.techniqueId);
+        gameState.score += 150;
+        gameState.policeGap = Math.min(100, gameState.policeGap + 18);
+        gameState.turbo = Math.min(100, gameState.turbo + 35);
+
+        feedback.className = 'mt-3.5 p-3 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-950 text-xs sm:text-sm leading-relaxed';
+        feedback.innerHTML = `
+          <div class="font-extrabold text-emerald-700 mb-1">✅ Jawaban Tepat! Turbo Boost +35% &amp; Polisi Menjauh (+18)</div>
+          <p>${q.explanation}</p>
+        `;
+        renderTechniqueCards();
+      } else {
+        SoundFX.wrong();
+        gameState.policeGap = Math.max(8, gameState.policeGap - 8);
+        feedback.className = 'mt-3.5 p-3 rounded-2xl border bg-amber-50 border-amber-200 text-amber-950 text-xs sm:text-sm leading-relaxed';
+        feedback.innerHTML = `
+          <div class="font-extrabold text-amber-800 mb-1">💡 Mari Pelajari Kembali Teknik Ini!</div>
+          <p>${q.explanation}</p>
+        `;
+      }
+
+      updateHUD();
+      document.getElementById('quiz-continue-btn').classList.remove('hidden');
+    }
+
+    function closeQuizAndResume() {
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      gameState.pausedForQuiz = false;
+      gameState.activeQuiz = null;
+    }
+
+    function skipQuizAndContinue() {
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      gameState.pausedForQuiz = false;
+      gameState.activeQuiz = null;
+      showToast('Kuis dilewati — tetap waspada terhadap rintangan dan mobil polisi!');
+    }
+
+    // =========================================================================
+    // 8. SPAWN RINTANGAN & BOLA TEKNIK DASAR SEPAK BOLA
+    // =========================================================================
+    function spawnObstacle() {
+      const { roadLeft, laneWidth } = getRoadGeometry();
+      const lane = Math.floor(Math.random() * LANE_COUNT);
+      const types = ['cone', 'barrier', 'defender'];
+      const type = types[Math.floor(Math.random() * types.length)];
+
+      gameState.obstacles.push({
+        lane,
+        x: roadLeft + (lane + 0.5) * laneWidth,
+        y: -60,
+        width: laneWidth * 0.54,
+        height: type === 'barrier' ? 34 : 44,
+        type,
+        passed: false
+      });
+    }
+
+    function spawnFootballBall() {
+      const { roadLeft, laneWidth } = getRoadGeometry();
+      const lane = Math.floor(Math.random() * LANE_COUNT);
+      const tech = FOOTBALL_TECHNIQUES[Math.floor(Math.random() * FOOTBALL_TECHNIQUES.length)];
+
+      gameState.balls.push({
+        lane,
+        x: roadLeft + (lane + 0.5) * laneWidth,
+        y: -50,
+        radius: Math.min(22, laneWidth * 0.24),
+        tech,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+
+    function addParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 1.8 + Math.random() * 3.5;
+        gameState.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color,
+          size: 3 + Math.random() * 3.5
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#10b981') {
+      gameState.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1
+      });
+    }
+
+    // =========================================================================
+    // 9. UPDATE LOGIKA PERMAINAN (LOOP FISIKA & KEJARAN)
+    // =========================================================================
+    function updateGame(dt) {
+      if (!gameState.running || gameState.pausedForQuiz) return;
+
+      const stageObj = STORY_STAGES.find((s) => s.stage === gameState.currentStage) || STORY_STAGES[0];
+      gameState.sirenPhase += dt * 11;
+
+      // Aktifkan turbo jika tombol ditekan & energi tersedia
+      if (keys.turbo && gameState.turbo > 2) {
+        if (!gameState.isTurboActive) {
+          SoundFX.turbo();
+        }
+        gameState.isTurboActive = true;
+        gameState.turbo = Math.max(0, gameState.turbo - dt * 36);
+        gameState.policeGap = Math.min(100, gameState.policeGap + dt * 14);
+      } else {
+        gameState.isTurboActive = false;
+        gameState.turbo = Math.min(100, gameState.turbo + dt * 12);
+      }
+
+      const baseSpeed = 265 * stageObj.speedMultiplier;
+      const currentSpeed = gameState.isTurboActive ? baseSpeed * 1.48 : baseSpeed;
+
+      // Tambah jarak tempuh & skor
+      const metersGained = (currentSpeed * dt) / 14;
+      gameState.distance += metersGained;
+      gameState.score += metersGained * 2.5;
+
+      // Perbarui stage storyboard secara otomatis berdasarkan jarak
+      const computedStage = STORY_STAGES.find(
+        (s) => gameState.distance >= s.minDist && gameState.distance < s.maxDist
+      ) || STORY_STAGES[STORY_STAGES.length - 1];
+
+      if (computedStage.stage !== gameState.currentStage) {
+        gameState.currentStage = computedStage.stage;
+        updateStoryboardUI();
+        showToast(`Masuk ${computedStage.badge}: ${computedStage.title}`);
+      }
+
+      // Cek kemenangan di garis lolos
+      if (gameState.distance >= WIN_DISTANCE) {
+        gameState.distance = WIN_DISTANCE;
+        updateHUD();
+        endGame(true);
+        return;
+      }
+
+      // Mobil polisi perlahan mendekat seiring waktu kecuali diimbangi turbo/kuis
+      const policePressure = (4.2 + (gameState.currentStage - 1) * 1.1) * dt;
+      if (!gameState.isTurboActive) {
+        gameState.policeGap = Math.max(0, gameState.policeGap - policePressure);
+      }
+
+      // Gerakan mulus lateral mobil pemain & mobil polisi
+      syncCarPositions(false);
+      gameState.player.x += (gameState.player.targetX - gameState.player.x) * Math.min(1, dt * 15);
+
+      // Mobil polisi mencoba menyelaraskan jalur dengan pemain secara dinamis
+      if (Math.random() < dt * 1.3) {
+        gameState.police.lane = gameState.player.lane;
+      }
+      gameState.police.x += (gameState.police.targetX - gameState.police.x) * Math.min(1, dt * 7.5);
+
+      if (gameState.player.kickAnim > 0) {
+        gameState.player.kickAnim = Math.max(0, gameState.player.kickAnim - dt * 4);
+      }
+
+      // Scroll jalan
+      gameState.roadScroll = (gameState.roadScroll + currentSpeed * dt) % 80;
+
+      // Spawn rintangan
+      gameState.spawnTimer -= dt;
+      if (gameState.spawnTimer <= 0) {
+        spawnObstacle();
+        const interval = Math.max(0.68, 1.35 - (gameState.currentStage - 1) * 0.16);
+        gameState.spawnTimer = interval + Math.random() * 0.45;
+      }
+
+      // Spawn bola teknik dasar sepak bola
+      gameState.ballSpawnTimer -= dt;
+      if (gameState.ballSpawnTimer <= 0) {
+        spawnFootballBall();
+        gameState.ballSpawnTimer = 1.65 + Math.random() * 0.75;
+      }
+
+      // Update rintangan & deteksi tabrakan / tendangan turbo
+      const p = gameState.player;
+      for (let i = gameState.obstacles.length - 1; i >= 0; i--) {
+        const obs = gameState.obstacles[i];
+        obs.y += currentSpeed * dt;
+
+        const hitX = Math.abs(obs.x - p.x) < (obs.width * 0.44 + p.width * 0.36);
+        const hitY = Math.abs(obs.y - p.y) < (obs.height * 0.44 + p.height * 0.36);
+
+        if (hitX && hitY) {
+          if (gameState.isTurboActive) {
+            // Saat turbo/tendang aktif, rintangan terlempar & memberi poin bonus!
+            p.kickAnim = 1;
+            SoundFX.pickupBall();
+            gameState.score += 60;
+            addParticles(obs.x, obs.y, '#38bdf8', 12);
+            addFloatingText(obs.x, obs.y - 16, 'TENDANG TURBO +60!', '#0284c7');
+            gameState.obstacles.splice(i, 1);
+            continue;
+          } else {
+            // Tabrakan membuat polisi mendekat & layar bergetar
+            SoundFX.hitObstacle();
+            gameState.screenShake = 10;
+            gameState.policeGap = Math.max(0, gameState.policeGap - 18);
+            gameState.score = Math.max(0, gameState.score - 35);
+            addParticles(obs.x, obs.y, '#ef4444', 14);
+            addFloatingText(obs.x, obs.y - 18, 'POLISI MENDEKAT!', '#dc2626');
+            gameState.obstacles.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (!obs.passed && obs.y > p.y + p.height * 0.5) {
+          obs.passed = true;
+          gameState.score += 15;
+        }
+
+        if (obs.y > canvas.height + 90) {
+          gameState.obstacles.splice(i, 1);
+        }
+      }
+
+      // Update bola teknik dasar sepak bola
+      for (let i = gameState.balls.length - 1; i >= 0; i--) {
+        const ball = gameState.balls[i];
+        ball.y += currentSpeed * dt;
+        ball.pulse += dt * 6;
+
+        const distX = Math.abs(ball.x - p.x);
+        const distY = Math.abs(ball.y - p.y);
+
+        if (distX < ball.radius + p.width * 0.42 && distY < ball.radius + p.height * 0.42) {
+          SoundFX.pickupBall();
+          addParticles(ball.x, ball.y, '#10b981', 14);
+          addFloatingText(ball.x, ball.y - 20, `⚽ ${ball.tech.short}!`, '#059669');
+          const capturedTechId = ball.tech.id;
+          gameState.balls.splice(i, 1);
+          updateHUD();
+          triggerTechniqueQuiz(capturedTechId);
+          return;
+        }
+
+        if (ball.y > canvas.height + 80) {
+          gameState.balls.splice(i, 1);
+        }
+      }
+
+      // Update partikel & teks melayang
+      for (let i = gameState.particles.length - 1; i >= 0; i--) {
+        const pt = gameState.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= dt * 2.2;
+        if (pt.life <= 0) gameState.particles.splice(i, 1);
+      }
+
+      for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = gameState.floatingTexts[i];
+        ft.y -= dt * 42;
+        ft.life -= dt * 1.2;
+        if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+      }
+
+      if (gameState.screenShake > 0) {
+        gameState.screenShake = Math.max(0, gameState.screenShake - dt * 28);
+      }
+
+      // Jika jarak polisi habis (0), pemain tertangkap
+      if (gameState.policeGap <= 0) {
+        updateHUD();
+        endGame(false);
+        return;
+      }
+
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 10. RENDER VISUAL CANVAS (JALAN RAYA STADION, MOBIL SPORT, POLISI, BOLA)
+    // =========================================================================
+    function drawGame() {
+      const { w, h, roadWidth, roadLeft, laneWidth } = getRoadGeometry();
+
+      ctx.save();
+      if (gameState.screenShake > 0) {
+        const sx = (Math.random() - 0.5) * gameState.screenShake;
+        const sy = (Math.random() - 0.5) * gameState.screenShake;
+        ctx.translate(sx, sy);
+      }
+
+      // Latar belakang area stadion & rumput hijau segar
+      const grassGrad = ctx.createLinearGradient(0, 0, w, 0);
+      grassGrad.addColorStop(0, '#16a34a');
+      grassGrad.addColorStop(0.5, '#22c55e');
+      grassGrad.addColorStop(1, '#15803d');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Motif garis rumput bergerak
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      for (let y = -80 + gameState.roadScroll; y < h + 80; y += 80) {
+        ctx.fillRect(0, y, roadLeft, 28);
+        ctx.fillRect(roadLeft + roadWidth, y, w - (roadLeft + roadWidth), 28);
+      }
+
+      // Bahu jalan putih/merah ala sirkuit-stadion
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(roadLeft - 10, 0, 10, h);
+      ctx.fillRect(roadLeft + roadWidth, 0, 10, h);
+
+      // Aspal jalan raya
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(roadLeft, 0, roadWidth, h);
+
+      // Garis pembatas jalur putus-putus
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([28, 28]);
+      ctx.lineDashOffset = -gameState.roadScroll;
+      for (let c = 1; c < LANE_COUNT; c++) {
+        const lx = roadLeft + c * laneWidth;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, h);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Gambar Rintangan
+      gameState.obstacles.forEach((obs) => {
+        ctx.save();
+        ctx.translate(obs.x, obs.y);
+
+        if (obs.type === 'cone') {
+          // Kerucut latihan oranye
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(0, -20);
+          ctx.lineTo(16, 16);
+          ctx.lineTo(-16, 16);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-9, -2, 18, 6);
+
+          ctx.fillStyle = '#ea580c';
+          ctx.fillRect(-19, 15, 38, 6);
+        } else if (obs.type === 'barrier') {
+          // Blokade kuning-hitam
+          ctx.fillStyle = '#facc15';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-obs.width / 2, -obs.height / 2, obs.width, obs.height, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-obs.width * 0.25, -obs.height / 2 + 2, 8, obs.height - 4);
+          ctx.fillRect(obs.width * 0.15, -obs.height / 2 + 2, 8, obs.height - 4);
+        } else {
+          // Manekin / penghalang biru
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath();
+          ctx.roundRect(-16, -20, 32, 40, 8);
+          ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(0, -14, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Gambar Bola Sepak Teknik Dasar
+      gameState.balls.forEach((ball) => {
+        const scale = 1 + Math.sin(ball.pulse) * 0.08;
+        ctx.save();
+        ctx.translate(ball.x, ball.y);
+        ctx.scale(scale, scale);
+
+        // Aura bercahaya
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.radius + 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bola sepak
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pola pentagon bola sepak
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label nama teknik di atas bola
+        ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-38, -ball.radius - 23, 76, 17);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(ball.tech.short.split(' ')[0], 0, -ball.radius - 11);
+
+        ctx.restore();
+      });
+
+      // Gambar Mobil Polisi (mengejar dari belakang/bawah)
+      drawPoliceCar(gameState.police.x, gameState.police.y, gameState.police.width, gameState.police.height);
+
+      // Gambar Mobil Sport Pemain
+      drawSportsCar(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
+
+      // Gambar Partikel
+      gameState.particles.forEach((pt) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Gambar Teks Melayang
+      gameState.floatingTexts.forEach((ft) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawSportsCar(x, y, width, height) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (gameState.isTurboActive) {
+        // Api turbo di bagian belakang mobil sport
+        const flameLen = 18 + Math.random() * 14;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(-10, height / 2);
+        ctx.lineTo(0, height / 2 + flameLen);
+        ctx.lineTo(10, height / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Bayangan mobil
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(-width / 2 + 2, -height / 2 + 6, width, height, 14);
+      ctx.fill();
+
+      // Roda
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-width / 2 - 3, -height * 0.32, 6, 18);
+      ctx.fillRect(width / 2 - 3, -height * 0.32, 6, 18);
+      ctx.fillRect(-width / 2 - 3, height * 0.14, 6, 18);
+      ctx.fillRect(width / 2 - 3, height * 0.14, 6, 18);
+
+      // Bodi utama mobil sport (merah-oranye balap)
+      const bodyGrad = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+      bodyGrad.addColorStop(0, '#f97316');
+      bodyGrad.addColorStop(0.55, '#ef4444');
+      bodyGrad.addColorStop(1, '#b91c1c');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-width / 2, -height / 2, width, height, 14);
+      ctx.fill();
+
+      // Garis balap tengah putih
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(-4, -height / 2 + 6, 8, height - 12);
+
+      // Kaca depan & atap
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-width * 0.34, -height * 0.16, width * 0.68, height * 0.38, 7);
+      ctx.fill();
+
+      // Lampu depan
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-width * 0.36, -height / 2 + 2, 10, 5);
+      ctx.fillRect(width * 0.36 - 10, -height / 2 + 2, 10, 5);
+
+      ctx.restore();
+    }
+
+    function drawPoliceCar(x, y, width, height) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Bayangan
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.beginPath();
+      ctx.roundRect(-width / 2 + 2, -height / 2 + 6, width, height, 12);
+      ctx.fill();
+
+      // Bodi mobil polisi (putih & biru tua)
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(-width / 2, -height / 2, width, height, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(-width / 2, -height * 0.14, width, height * 0.44);
+
+      // Kaca depan
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-width * 0.34, -height * 0.24, width * 0.68, height * 0.18, 5);
+      ctx.fill();
+
+      // Sirine biru-merah berkedip
+      const isRed = Math.sin(gameState.sirenPhase) > 0;
+      ctx.fillStyle = isRed ? '#ef4444' : '#3b82f6';
+      ctx.fillRect(-14, -6, 14, 7);
+      ctx.fillStyle = !isRed ? '#ef4444' : '#3b82f6';
+      ctx.fillRect(0, -6, 14, 7);
+
+      // Cahaya sirine menyebar
+      ctx.fillStyle = isRed ? 'rgba(239, 68, 68, 0.22)' : 'rgba(59, 130, 246, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, -2, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 11. PEMBARUAN HUD, MODAL, TOAST & KONTROL INPUT
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('hud-score').textContent = Math.floor(gameState.score);
+      document.getElementById('hud-distance').textContent = `${Math.floor(gameState.distance)}m / ${WIN_DISTANCE}m`;
+
+      const gap = Math.round(gameState.policeGap);
+      document.getElementById('police-bar').style.width = `${gap}%`;
+      const gapLabel = document.getElementById('hud-police-gap');
+      const policeCard = document.getElementById('police-card');
+
+      if (gap > 60) {
+        gapLabel.textContent = `Aman (${gap}m)`;
+        gapLabel.className = 'text-emerald-600 font-extrabold';
+        policeCard.classList.remove('danger-pulse');
+      } else if (gap > 30) {
+        gapLabel.textContent = `Waspada (${gap}m)`;
+        gapLabel.className = 'text-amber-600 font-extrabold';
+        policeCard.classList.remove('danger-pulse');
+      } else {
+        gapLabel.textContent = `BAHAYA! (${gap}m)`;
+        gapLabel.className = 'text-rose-600 font-extrabold';
+        policeCard.classList.add('danger-pulse');
+      }
+
+      const turboPct = Math.round(gameState.turbo);
+      document.getElementById('hud-turbo').textContent = `${turboPct}%`;
+      document.getElementById('turbo-bar').style.width = `${turboPct}%`;
+
+      document.getElementById('hud-mastery').textContent = `${gameState.masteredIds.size}/${FOOTBALL_TECHNIQUES.length}`;
+    }
+
+    function moveLane(delta) {
+      if (!gameState.running || gameState.pausedForQuiz) return;
+      const nextLane = Math.max(0, Math.min(LANE_COUNT - 1, gameState.player.lane + delta));
+      gameState.player.lane = nextLane;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        e.preventDefault();
+        if (!keys.left) moveLane(-1);
+        keys.left = true;
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        if (!keys.right) moveLane(1);
+        keys.right = true;
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+        if (gameState.running && !gameState.pausedForQuiz) {
+          e.preventDefault();
+          keys.turbo = true;
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        keys.left = false;
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        keys.right = false;
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+        keys.turbo = false;
+      }
+    });
+
+    // Kontrol sentuh (HP/Tablet)
+    const touchLeft = document.getElementById('touch-left');
+    const touchRight = document.getElementById('touch-right');
+    const touchTurbo = document.getElementById('touch-turbo');
+
+    touchLeft.addEventListener('click', () => moveLane(-1));
+    touchRight.addEventListener('click', () => moveLane(1));
+    touchTurbo.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      keys.turbo = true;
+    });
+    touchTurbo.addEventListener('touchend', () => {
+      keys.turbo = false;
+    });
+    touchTurbo.addEventListener('mousedown', () => { keys.turbo = true; });
+    touchTurbo.addEventListener('mouseup', () => { keys.turbo = false; });
+
+    // Modal materi lengkap & toggle suara & toast
+    function openConceptModal() {
+      document.getElementById('concept-modal').classList.remove('hidden');
+    }
+
+    function closeConceptModal() {
+      document.getElementById('concept-modal').classList.add('hidden');
+    }
+
+    function toggleSound() {
+      const next = !SoundFX.isEnabled();
+      SoundFX.setEnabled(next);
+      document.getElementById('sound-label').textContent = next ? 'Suara ON' : 'Suara OFF';
+      document.getElementById('sound-icon-on').classList.toggle('hidden', !next);
+      document.getElementById('sound-icon-off').classList.toggle('hidden', next);
+      showToast(next ? 'Efek suara diaktifkan' : 'Efek suara dimatikan');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 12. LOOP UTAMA ANIMASI
+    // =========================================================================
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateGame(dt);
+      drawGame();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      renderTechniqueCards();
+      updateStoryboardUI();
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

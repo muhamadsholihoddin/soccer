@@ -1,0 +1,6 @@
+{
+  "name": "ESPERINO FOOTBALL ADVENTURE – STEM SOCCER GAME",
+  "description": "Media pembelajaran interaktif berbentuk game sepak bola 3D berbasis STEM untuk siswa SMP yang melatih teknik passing, dribbling, heading, dan shooting bergaya konsol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
